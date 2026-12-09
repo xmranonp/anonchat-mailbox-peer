@@ -1,0 +1,11 @@
+#!/bin/sh
+# The mailbox peer's operator tool (installed by install.sh). "mailbox-peer update FILE.tar.gz" runs update.sh, "mailbox-peer check"
+# runs check.sh; everything else talks to the peer over its admin socket.
+[ "$(id -u)" = 0 ] || { echo "run it with sudo: sudo mailbox-peer $*" >&2; exit 1; }
+B=/opt/anonchat-mailbox-peer/current
+case "$1" in
+  update) shift; exec "$B/update.sh" "$@" ;;
+  check) shift; exec "$B/check.sh" "$@" ;;
+  version) cat "$B/VERSION"; exit 0 ;;
+esac
+exec runuser -u anonchat-mbx -- env MAILBOX_PEER_ADMIN=/run/anonchat-mailbox-peer/admin.sock "$B/node/bin/node" "$B/bin/mailbox-peer.mjs" "$@"

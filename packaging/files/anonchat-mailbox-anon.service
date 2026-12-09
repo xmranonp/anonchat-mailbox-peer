@@ -1,0 +1,58 @@
+# The mailbox peer's own anon: a hidden service only (no relay, no SOCKS, no control port). Installed by install.sh.
+[Unit]
+Description=AnonChat mailbox peer: hidden service (anon)
+Documentation=file:///opt/anonchat-mailbox-peer/current/README.md
+After=network-online.target anonchat-mailbox-peer.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=anonchat-mbx-anon
+Group=anonchat-mbx-anon
+# to reach the peer's socket (/run/anonchat-mailbox-peer is group anonchat-mbx, mode 0750; the socket 0660)
+SupplementaryGroups=anonchat-mbx
+ExecStart=/usr/bin/anon -f /etc/anonchat-mailbox-peer/anonrc --RunAsDaemon 0
+ExecReload=/bin/kill -HUP $MAINPID
+KillSignal=SIGINT
+TimeoutStopSec=30
+StateDirectory=anonchat-mailbox-peer/anon
+StateDirectoryMode=0700
+UMask=0077
+# the profile of Anyone's package, with this instance's paths added in /etc/apparmor.d/local/system_anon (ignored when not loaded)
+AppArmorProfile=-system_anon
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+MemoryMax=512M
+TasksMax=64
+CPUWeight=20
+IOWeight=20
+LimitNOFILE=8192
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

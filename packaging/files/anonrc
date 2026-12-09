@@ -1,0 +1,15 @@
+# The mailbox peer's own anon. Installed by install.sh (kept on updates). Only a hidden service: no relay, no SOCKS, no control port.
+AgreeToTerms 1
+ORPort 0
+SocksPort 0
+ControlPort 0
+Log notice stdout
+DataDirectory /var/lib/anonchat-mailbox-peer/anon
+HiddenServiceDir /var/lib/anonchat-mailbox-peer/anon/service
+HiddenServicePort 80 unix:/run/anonchat-mailbox-peer/peer.sock
+HiddenServicePoWDefensesEnabled 1
+# one circuit may open at most 200 streams to the peer at once; a circuit that tries more is closed
+HiddenServiceMaxStreams 200
+HiddenServiceMaxStreamsCloseCircuit 1
+ConnectionPadding 1
+EnforceDistinctSubnets 1

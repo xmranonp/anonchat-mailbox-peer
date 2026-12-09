@@ -1,0 +1,6 @@
+# anonchat-mailbox-peer begin (install.sh; uninstall.sh removes this block)
+/etc/anonchat-mailbox-peer/anonrc r,
+/var/lib/anonchat-mailbox-peer/anon/ rw,
+/var/lib/anonchat-mailbox-peer/anon/** rwk,
+/run/anonchat-mailbox-peer/peer.sock rw,
+# anonchat-mailbox-peer end

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+# never commit a release key
+*-release
+*-release.pub
+*.key
+*.tar.gz
+*.sig
+soak-state.json
+realnet-state.json
+peer.conf

@@ -1,0 +1,13 @@
+# The mailbox store's own disk image (install.sh): a full store can't fill the system disk. File name: systemd-escape --path.
+[Unit]
+Description=AnonChat mailbox peer: store disk image
+Before=anonchat-mailbox-peer.service
+
+[Mount]
+What=/var/lib/anonchat-mailbox-peer/store.img
+Where=/var/lib/anonchat-mailbox-peer/data
+Type=ext4
+Options=loop,nodev,nosuid,noexec,noatime
+
+[Install]
+WantedBy=multi-user.target
