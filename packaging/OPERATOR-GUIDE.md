@@ -42,7 +42,7 @@ Both modes need an invite to open a mailbox. Nobody can open one without you.
 `.tar.gz` file for x64 and one for ARM64, each with a `.sig` file next to it.
 
 ```
-V=0.2.4; A=x64                     # the version from the Releases page; A=arm64 on ARM
+V=0.2.5; A=x64                     # the version from the Releases page; A=arm64 on ARM
 U=https://github.com/xmranonp/anonchat-mailbox-peer/releases/download/v$V
 curl -fLO $U/anonchat-mailbox-peer-$V-linux-$A.tar.gz
 curl -fLO $U/anonchat-mailbox-peer-$V-linux-$A.tar.gz.sig
@@ -205,6 +205,10 @@ them, and `mailbox-peer check` reports them as changed. Settings belong in `/etc
 service, use `sudo systemctl edit anonchat-mailbox-peer` (a drop-in survives updates).
 
 ## 8. The journal is damaged
+
+**First, one known case that is not damage:** if the folder is `/var/lib/anonchat-mailbox-peer/data/peer` and the reason is "the
+snapshot is incomplete", and the peer ran 0.2.3 or 0.2.4, the files are fine: those releases refused a snapshot they wrote themselves.
+Update to 0.2.5 or later (section 7) and don't empty anything: the peer starts with everything it held.
 
 The peer keeps a journal of everything it accepted. A power cut or a crash only ever leaves the last line half-written, and the
 peer repairs that by itself at start-up (tested with 60 power cuts under load: nothing lost). If it finds damage that a crash can't

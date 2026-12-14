@@ -138,3 +138,41 @@ test('a record that reads fine but can\'t be used (a snapshot with a good checks
   delete s.state.tokens; s.sum = zlib.crc32(JSON.stringify(s.state)).toString(16).padStart(8, '0'); await fsp.writeFile(sp, JSON.stringify(s));
   await refusedUnchanged(b.data, /snapshot can't be used/);
 });
+
+// 0.2.5: 0.2.3 and 0.2.4 wrote a 0-numbered snapshot of the peer's journal at a new store's first start (the start-up scrub, before any
+// entry), and every later start refused it as "the snapshot is incomplete", invites and mailboxes or not: a reboot stopped the peer for
+// good with nothing wrong on disk.
+const oldSnap = async (data) => {          // the file those releases left
+  const state = { invites: {}, tomb: [], c: 0 };
+  const sum = (await import('node:zlib')).crc32(JSON.stringify(state)).toString(16).padStart(8, '0');
+  await fsp.writeFile(join(data, 'peer', 'snap.json'), JSON.stringify({ n: 0, state, sum })); return { state, sum };
+};
+test('a new store starts again and again, writing no 0-numbered snapshot; one an older release left is removed while nothing is logged', async () => {
+  const data = await fsp.mkdtemp(join((await import('node:os')).tmpdir(), 'mbx-empty-'));
+  try {
+    for (let i = 0; i < 3; i++) { const st = await Store.open(data, conf()); await st.scrub(); await st.close(); }
+    await assert.rejects(fsp.stat(join(data, 'peer', 'snap.json')), 'a snapshot was written with nothing logged');
+    await oldSnap(data);
+    let st = await Store.open(data, conf()); await st.scrub(); await st.close();
+    await assert.rejects(fsp.stat(join(data, 'peer', 'snap.json')), 'the old 0-numbered snapshot was kept');
+    st = await Store.open(data, conf()); await st.close();
+  } finally { await fsp.rm(data, { recursive: true, force: true }); }
+});
+test('a store with that old snapshot and real entries after it (invites, a mailbox, held drops) starts with all of them, and stays fixed', async () => {
+  const b = await built({ snapshot: true });
+  // as those releases left it: the peer journal's snapshot numbered 0, every peer entry still in the log after it
+  const peerDir = join(b.data, 'peer');
+  await fsp.rm(join(peerDir, 'snap.json'), { force: true });
+  let st = await Store.open(b.data, conf()); const before = { mbs: st.mbs.size, held: [...st.mbs.values()].reduce((k, mb) => k + mb.heldCount, 0) }; await st.close();
+  const { state, sum } = await oldSnap(b.data);
+  st = await Store.open(b.data, conf());
+  assert.equal(st.mbs.size, before.mbs); assert.equal([...st.mbs.values()].reduce((k, mb) => k + mb.heldCount, 0), before.held);
+  assert.deepEqual(await checkInvariants(st, b.data), []);
+  await st.scrub(); await st.close();
+  const snap = JSON.parse(await fsp.readFile(join(peerDir, 'snap.json'), 'utf8'));
+  assert.ok(snap.n >= 1, 'the next snapshot is numbered from the entries'); assert.ok(before.held > 0);
+  const r = await held(b.data); assert.equal(r.n, before.held); assert.deepEqual(r.inv, []);
+  // …but a 0-numbered snapshot whose state was changed is still caught by its checksum
+  await fsp.writeFile(join(peerDir, 'snap.json'), JSON.stringify({ n: 0, state: { ...state, c: 5 }, sum }));
+  await refusedUnchanged(b.data, /checksum/);
+});

@@ -69,6 +69,7 @@ healthy() {
   done
   return 1
 }
+systemctl reset-failed anonchat-mailbox-peer 2>/dev/null || true          # a peer that had stopped, even after many tries to start it
 systemctl restart anonchat-mailbox-peer
 if ! healthy; then
   journalctl -u anonchat-mailbox-peer -n 20 --no-pager

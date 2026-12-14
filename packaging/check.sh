@@ -16,7 +16,7 @@ fail() { printf 'FAIL  %s\n' "$*"; F=$((F + 1)); }
 ok() { local m=$1; shift; if "$@" >/dev/null 2>&1; then pass "$m"; else fail "$m"; fi; }
 sec() { printf '\n-- %s\n' "$*"; }
 prop() { systemctl show "$1" -p "$2" --value 2>/dev/null; }
-mode() { stat -c '%a %U %G' "$1" 2>/dev/null; }
+mode() { stat -c '%a %U %G' "$1" 2>/dev/null || echo missing; }
 
 echo "mailbox peer $(cat $B/VERSION 2>/dev/null || echo '?'), Node $($NODE -v 2>/dev/null || echo '?'), $(uname -srm)"
 
@@ -24,7 +24,9 @@ sec "install"
 ok "release in place ($(readlink $BASE/current))" test -f $B/VERSION
 (cd $B && sha256sum --quiet -c MANIFEST.sha256 >/dev/null 2>&1) && pass "release files match their manifest" || fail "release files differ from their manifest (changed after install?)"
 for u in anonchat-mailbox-peer anonchat-mailbox-anon; do
-  [ "$(systemctl is-active $u)" = active ] && pass "$u is running" || fail "$u is $(systemctl is-active $u)"
+  if [ "$(systemctl is-active $u)" = active ]; then pass "$u is running"
+  elif [ $u = anonchat-mailbox-peer ] && [ "$(prop $u ExecMainCode)" = 1 ] && [ "$(prop $u ExecMainStatus)" = 3 ]; then fail "$u stopped on damaged data (exit 3): journalctl -u $u -n 20, and the operator guide, section 8"
+  else fail "$u is $(systemctl is-active $u): journalctl -u $u -n 50"; fi
   [ "$(systemctl is-enabled $u 2>/dev/null)" = enabled ] && pass "$u starts at boot" || fail "$u does not start at boot"
 done
 MU=$(systemd-escape --path --suffix=mount "$DATA")
@@ -109,9 +111,9 @@ runuser -u anonchat-mbx -- test -r $VAR/anon/service/hs_ed25519_secret_key 2>/de
 sec "operator tool"
 T=/usr/local/bin/mailbox-peer
 ok "mailbox-peer status" $T status
-$T status --json 2>/dev/null | "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.exit(Number.isInteger(j.mailboxes)&&j.space&&j.space.freeFileSlots>0?0:1)})' && pass "status --json: counters, space and free file slots" || fail "status --json"
+$T status --json 2>/dev/null | "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{let j;try{j=JSON.parse(s)}catch{process.exit(1)}process.exit(Number.isInteger(j.mailboxes)&&j.space&&j.space.freeFileSlots>0?0:1)})' 2>/dev/null && pass "status --json: counters, space and free file slots" || fail "status --json"
 ok "mailbox-peer stats" $T stats
-ID=$($T invite create --days 1 --label check --json 2>/dev/null | "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).id))')
+ID=$($T invite create --days 1 --label check --json 2>/dev/null | "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).id||"")}catch{}})' 2>/dev/null)
 if [ -n "$ID" ]; then
   $T invite list | grep -q "^$ID " && pass "invite create, then listed ($ID)" || fail "a new invite is not listed"
   $T invite revoke "$ID" >/dev/null && ! $T invite list | grep -q "^$ID " && pass "invite revoke" || fail "invite revoke"

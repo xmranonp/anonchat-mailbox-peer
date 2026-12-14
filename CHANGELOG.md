@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.5 (14 December 2026)
+- **A restart stopped the peer for good**, saying its journal was damaged ("the journal in …/data/peer is damaged (the snapshot is
+  incomplete)"). Nothing was damaged: 0.2.3 and 0.2.4 wrote a snapshot numbered 0 at a new store's first start and refused it at every
+  start after, with or without invites, mailboxes and held messages. Such a snapshot is now accepted (its checksum is still checked)
+  and replaced, and none is written before the first entry. **Updating is enough**: the peer starts with everything it held. Don't
+  empty the store for this.
+- `check.sh`: when the peer isn't running, it says why and where to look, instead of printing Node errors; missing sockets are named
+  as missing. `update.sh` also starts a peer that systemd had given up on.
+
 ## 0.2.4 (9 December 2026; the first public release)
 - A join that fails partway (a disk error) closes the new mailbox's log at once. Before, the file stayed open until garbage
   collection, which newer Node versions treat as an error that stops the process. The same goes for a start-up that refuses damaged

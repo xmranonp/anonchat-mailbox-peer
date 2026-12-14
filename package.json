@@ -1,6 +1,6 @@
 {
   "name": "anonchat-mailbox-peer",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "private": true,
   "type": "module",
   "description": "Mailbox peer for AnonChat: holds sealed messages for offline users, behind an Anyone hidden service",

@@ -21,7 +21,7 @@ This is the short version. The full operator guide, `OPERATOR-GUIDE.md`, comes w
 [GitHub Releases](https://github.com/xmranonp/anonchat-mailbox-peer/releases): a `.tar.gz` and the `.sig` next to it.
 
 ```
-V=0.2.4; A=x64                     # the version from the Releases page; A=arm64 on ARM
+V=0.2.5; A=x64                     # the version from the Releases page; A=arm64 on ARM
 U=https://github.com/xmranonp/anonchat-mailbox-peer/releases/download/v$V
 curl -fLO $U/anonchat-mailbox-peer-$V-linux-$A.tar.gz
 curl -fLO $U/anonchat-mailbox-peer-$V-linux-$A.tar.gz.sig
